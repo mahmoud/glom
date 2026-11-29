@@ -253,6 +253,12 @@ def test_delete():
     target = []
     assert glom(target, Delete(T[0], ignore_missing=True)) is target
 
+    # test raising on missing mapping key
+    with pytest.raises(PathDeleteError):
+        glom({}, Delete(T['missing']))
+    target = {}
+    assert glom(target, Delete(T['missing'], ignore_missing=True)) is target
+
     # test raising on missing attr
     with pytest.raises(PathDeleteError):
         glom(object(), Delete(T.does_not_exist))
