@@ -1,5 +1,6 @@
 import re
 import json
+from functools import partial
 
 import pytest
 
@@ -105,6 +106,14 @@ def test_match_default():
     default = []
     res = glom(None, Match(list, default=Val(default)))
     assert res is default
+
+
+@pytest.mark.parametrize('target', ['0', 'invalid'])
+def test_match_callable_without_name(target):
+    predicate = partial(int, base=10)
+    with pytest.raises(MatchError, match='partial'):
+        glom(target, Match(predicate))
+    assert glom(target, Match(predicate, default='fallback')) == 'fallback'
 
 
 def test_double_wrapping():
