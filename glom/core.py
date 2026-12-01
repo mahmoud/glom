@@ -1627,8 +1627,8 @@ def _t_eval(target, _t, scope):
                     cur = cur - arg
                 elif op == '*':
                     cur = cur * arg
-                #elif op == '#':
-                #    cur = cur // arg  # TODO: python 2 friendly approach?
+                elif op == '#':
+                    cur = cur // arg
                 elif op == '/':
                     cur = cur / arg
                 elif op == '%':
@@ -1724,11 +1724,22 @@ def _format_slice(x):
     return fmt(x.start) + ":" + fmt(x.stop) + ":" + fmt(x.step)
 
 
+# Python operator precedence, from lowest to highest.
+_T_PRECEDENCE = {op: level for level, ops in enumerate(
+    ('|', '^', '&', '+-', '*/#%', '_~', ':')) for op in ops}
+
+
 def _format_t(path, root=T):
     prepr = [{T: 'T', S: 'S', A: 'A'}[root]]
     i = 0
+    prev_op = None
     while i < len(path):
         op, arg = path[i], path[i + 1]
+        if prev_op in _T_PRECEDENCE and (
+                op not in _T_PRECEDENCE or op in ('_', '~')
+                or _T_PRECEDENCE[op] > _T_PRECEDENCE[prev_op]
+                or op == prev_op == ':'):  # exponentiation is right-associative
+            prepr = ['('] + prepr + [')']
         if op == '.':
             prepr.append('.' + arg)
         elif op == '[':
@@ -1747,17 +1758,17 @@ def _format_t(path, root=T):
         elif op == 'X':
             prepr.append(".__starstar__()")
         elif op in ('_', '~'):  # unary arithmetic operators
-            if any([o in path[:i] for o in '+-/%:&|^~_']):
-                prepr = ['('] + prepr + [')']
             prepr = ['-' if op == '_' else op] + prepr
         else:  # binary arithmetic operators
             formatted_arg = bbrepr(arg)
             if type(arg) is TType:
                 arg_path = arg.__ops__
-                if any([o in arg_path for o in '+-/%:&|^~_']):
+                if any(o in _T_PRECEDENCE for o in arg_path[1::2]):
                     formatted_arg = '(' + formatted_arg + ')'
-            prepr.append(' ' + ('**' if op == ':' else op) + ' ')
+            symbol = {'#': '//', ':': '**'}.get(op, op)
+            prepr.append(' ' + symbol + ' ')
             prepr.append(formatted_arg)
+        prev_op = op
         i += 2
     return "".join(prepr)
 

@@ -324,6 +324,7 @@ def test_t_arithmetic():
     assert glom(t, T * T) == 4
     assert glom(t, T ** T) == 4
     assert glom(t, T / 1) == 2
+    assert glom(-7, T // 2) == -4
     assert glom(t, T % 1) == 0
     assert glom(t, T - 1) == 1
     assert glom(t, T & T) == 2
@@ -335,6 +336,8 @@ def test_t_arithmetic():
 
 def test_t_arithmetic_reprs():
     assert repr(T + T) == "T + T"
+    for spec in ((T + 3) // 2, (T // 3) ** 2, (T // 3).bit_length()):
+        assert glom(12, eval(repr(spec))) == glom(12, spec)
     assert repr(T + (T / 2 * (T - 5) % 4)) == "T + (T / 2 * (T - 5) % 4)"
     assert repr(T & 7 | (T ^ 6)) == "T & 7 | (T ^ 6)"
     assert repr(-(~T)) == "-(~T)"
@@ -343,6 +346,8 @@ def test_t_arithmetic_reprs():
 def test_t_arithmetic_errors():
     with raises(PathAccessError, match='zero'):
         glom(0, T / 0)
+    with raises(PathAccessError, match='zero'):
+        glom(1, T // 0)
 
     with raises(PathAccessError, match='unsupported operand type'):
         glom(None, T / 2)
