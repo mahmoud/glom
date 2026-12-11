@@ -39,6 +39,7 @@ from boltons.iterutils import is_iterable
 basestring = str
 _AbstractIterableBase = ABCMeta('_AbstractIterableBase', (object,), {})
 from collections import ChainMap
+from collections.abc import Mapping
 from reprlib import Repr, recursive_repr
 
 GLOM_DEBUG = os.getenv('GLOM_DEBUG', '').strip().lower()
@@ -781,6 +782,14 @@ def _format_path(t_path):
     return _format_t(cur_t_path)
 
 
+def _check_scope(scope):
+    if scope is None:
+        return {}
+    if not isinstance(scope, Mapping):
+        raise TypeError(f'expected scope to be a mapping (such as a dict), not: {scope!r}')
+    return scope
+
+
 class Spec:
     """Spec objects serve three purposes, here they are, roughly ordered
     by utility:
@@ -806,11 +815,11 @@ class Spec:
     """
     def __init__(self, spec, scope=None):
         self.spec = spec
-        self.scope = scope or {}
+        self.scope = _check_scope(scope)
 
     def glom(self, target, **kw):
         scope = dict(self.scope)
-        scope.update(kw.get('scope', {}))
+        scope.update(_check_scope(kw.get('scope')))
         kw['scope'] = ChainMap(scope)
         glom_ = scope.get(glom, glom)
         return glom_(target, self.spec, **kw)
@@ -2268,7 +2277,7 @@ def glom(target, spec, **kwargs):
     scope[UP] = scope
     scope[ROOT] = scope
     scope[T] = target
-    scope.update(kwargs.pop('scope', {}))
+    scope.update(_check_scope(kwargs.pop('scope', None)))
     err = None
     if kwargs:
         raise TypeError('unexpected keyword args: %r' % sorted(kwargs.keys()))
@@ -2467,7 +2476,8 @@ class Glommer:
     """
     def __init__(self, **kwargs):
         register_default_types = kwargs.pop('register_default_types', True)
-        scope = kwargs.pop('scope', _DEFAULT_SCOPE)
+        scope = kwargs.pop('scope', None)
+        scope = _DEFAULT_SCOPE if scope is None else _check_scope(scope)
 
         # this "freezes" the scope in at the time of construction
         self.scope = ChainMap(dict(scope))
