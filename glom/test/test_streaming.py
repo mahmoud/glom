@@ -25,6 +25,14 @@ def test_iter():
         Iter(nonexistent_kwarg=True)
 
 
+def test_iter_sentinel_preserved_when_chaining():
+    assert list(glom([1, 2, None, 3], Iter(sentinel=None))) == [1, 2]
+    assert list(glom([1, 2, None, 3], Iter(sentinel=None).map(lambda x: x))) == [1, 2]
+    assert list(glom([1, 2, None, 3], Iter(sentinel=None).filter())) == [1, 2]
+    spec = Iter(sentinel=None).map(lambda x: x + 1).filter(lambda x: x > 1)
+    assert list(glom([1, 2, None, 3], spec)) == [2, 3]
+
+
 def test_filter():
     is_odd = lambda x: x % 2
     odd_spec = Iter().filter(is_odd)
